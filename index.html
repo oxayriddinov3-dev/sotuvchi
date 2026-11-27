@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Savdo Ilovasi — Jamoaviy Do‘kon & Admin</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.45; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between;
+    }
+
+    .brand { font-weight: 800; font-size: 18px; color: var(--primary); }
+    .nav-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    button, select, input {
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; font-size: 14px; background: var(--card); color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s; }
+    button:hover { opacity: 0.92; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+
+    .container { max-width: 1160px; margin: 18px auto; padding: 0 14px 48px; }
+    .grid { display: grid; gap: 14px; }
+    .grid-3 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; background: #eef2ff; color: var(--primary);
+    }
+    .badge-ok { background: #dcfce7; color: #15803d; }
+    .badge-warn { background: #fef3c7; color: #b45309; }
+    .badge-bad { background: #fee2e2; color: #b91c1c; }
+
+    .price { font-size: 17px; font-weight: 800; color: var(--text); margin: 6px 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+
+    .cart-box {
+      background: #eef2ff; border: 1px solid #c7d2fe;
+      border-radius: var(--radius); padding: 14px; margin-bottom: 16px;
+    }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; }
+
+    .hidden { display: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🛒 SavdoApp</div>
+    <div class="nav-group">
+      <button id="tabShopBtn" class="btn-primary btn-sm" onclick="switchMode('shop')">Do‘kon</button>
+      <button id="tabAdminBtn" class="btn-sm" onclick="switchMode('admin')">Admin / Sotuvchilar</button>
+      <select id="activeUserSelect" onchange="changeActiveUser()">
+        <option value="Admin">Rol: Admin (Ega)</option>
+        <option value="Aziz">Sotuvchi: Aziz</option>
+        <option value="Malika">Sotuvchi: Malika</option>
+        <option value="Javohir">Sotuvchi: Javohir</option>
+        <option value="Sardor">Sotuvchi: Sardor</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- XARIDOR DO'KONI -->
+    <section id="shopView">
+      <div class="cart-box">
+        <div class="row">
+          <div>
+            <strong>🛍️ Savat:</strong> <span id="cartCount">0</span> ta tovar |
+            <strong>Jami:</strong> <span id="cartTotal">0 so‘m</span>
+          </div>
+          <div id="deliveryHint" class="badge">200 000 so‘mdan oshiq buyurtmaga yetkazish bepul</div>
+        </div>
+        <div id="cartItems" class="mt-2 muted">Savat bo‘sh. Mahsulot tanlang.</div>
+
+        <div id="checkoutForm" class="mt-3 hidden">
+          <div class="form-grid">
+            <div>
+              <label>Ismingiz</label>
+              <input id="custName" placeholder="Masalan: Jasur" />
+            </div>
+            <div>
+              <label>Telefon</label>
+              <input id="custPhone" placeholder="+998 90 000 00 00" />
+            </div>
+            <div>
+              <label>Manzil</label>
+              <input id="custAddr" placeholder="Toshkent, Chilonzor..." />
+            </div>
+            <div>
+              <label>To‘lov turi</label>
+              <select id="payType">
+                <option value="Naqd / Karta">Naqd / Karta (kuryerga)</option>
+                <option value="Nasiya">Nasiya (bo‘lib to‘lash)</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn-success mt-3" onclick="placeOrder()">Buyurtma berish</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <input id="searchInput" placeholder="Mahsulot qidirish..." oninput="renderShop()" style="max-width: 320px;" />
+        <select id="categoryFilter" onchange="renderShop()" style="max-width: 220px;">
+          <option value="all">Barcha toifalar</option>
+          <option value="Elektronika">Elektronika</option>
+          <option value="Uy-ro‘zg‘or">Uy-ro‘zg‘or</option>
+          <option value="Aksessuar">Aksessuar</option>
+        </select>
+      </div>
+
+      <div id="productsGrid" class="grid grid-3 mt-3"></div>
+    </section>
+
+    <!-- ADMIN / 3-4 SOTUVCHI PANELI -->
+    <section id="adminView" class="hidden">
+      <div class="row">
+        <div>
+          <h2>Jamoaviy boshqaruv paneli</h2>
+          <p class="muted">Faol foydalanuvchi: <strong id="currentRoleLabel">Admin</strong></p>
+        </div>
+        <button class="btn-danger btn-sm" onclick="resetDemoData()">Boshlang‘ich holatga qaytarish</button>
+      </div>
+
+      <div class="grid grid-4 mt-3" id="statsCards"></div>
+
+      <div class="tabs">
+        <button class="tab active btn-sm" id="subOrders" onclick="switchAdminTab('orders')">Buyurtmalar</button>
+        <button class="tab btn-sm" id="subProducts" onclick="switchAdminTab('products')">Mahsulotlar & Ombor</button>
+        <button class="tab btn-sm" id="subTeam" onclick="switchAdminTab('team')">3–4 Sotuvchi natijasi</button>
+        <button class="tab btn-sm" id="subCredit" onclick="switchAdminTab('credit')">Nasiya daftari</button>
+      </div>
+
+      <div id="adminOrdersTab" class="card"></div>
+      <div id="adminProductsTab" class="card hidden"></div>
+      <div id="adminTeamTab" class="card hidden"></div>
+      <div id="adminCreditTab" class="card hidden"></div>
+    </section>
+  </main>
+
+  <script>
+    const SELLERS = ["Aziz", "Malika", "Javohir", "Sardor"];
+    const FREE_DELIVERY_MIN = 200000;
+    const DELIVERY_FEE = 25000;
+    const BONUS_RATE = 0.05; // Sotuvchiga yakunlangan savdodan 5% bonus
+
+    const DEFAULT_STATE = {
+      activeUser: "Admin",
+      products: [
+        { id: 1, name: "Simsiz quloqchin Pro", cat: "Elektronika", price: 145000, cost: 95000, stock: 12 },
+        { id: 2, name: "Tezkor choynak (Shisha)", cat: "Uy-ro‘zg‘or", price: 165000, cost: 110000, stock: 4 },
+        { id: 3, name: "Smart soat Sport", cat: "Elektronika", price: 220000, cost: 145000, stock: 8 },
+        { id: 4, name: "Telefon g‘ilofi + Himoya oyna", cat: "Aksessuar", price: 65000, cost: 30000, stock: 20 }
+      ],
+      cart: [],
+      orders: [
+        {
+          id: 1001,
+          customer: "Dilshod Aliyev",
+          phone: "+998 90 111 22 33",
+          address: "Chilonzor, 9-mavze",
+          payType: "Naqd / Karta",
+          items: [{ productId: 1, name: "Simsiz quloqchin Pro", price: 145000, cost: 95000, qty: 1 }],
+          total: 170000,
+          status: "Yangi",
+          assignedTo: null,
+          paidDebt: 0,
+          createdAt: "Bugun"
+        }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem("savdo_app_v1");
+        return saved ? JSON.parse(saved) : structuredClone(DEFAULT_STATE);
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem("savdo_app_v1", JSON.stringify(state));
+    }
+
+    function fmt(num) {
+      return Number(num || 0).toLocaleString("uz-UZ") + " so‘m";
+    }
+
+    function switchMode(mode) {
+      document.getElementById("shopView").classList.toggle("hidden", mode !== "shop");
+      document.getElementById("adminView").classList.toggle("hidden", mode !== "admin");
+      document.getElementById("tabShopBtn").classList.toggle("btn-primary", mode === "shop");
+      document.getElementById("tabAdminBtn").classList.toggle("btn-primary", mode === "admin");
+      renderAll();
+    }
+
+    function changeActiveUser() {
+      state.activeUser = document.getElementById("activeUserSelect").value;
+      saveState();
+      renderAll();
+    }
+
+    function addToCart(productId) {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod || prod.stock <= 0) return alert("Mahsulot omborda tugagan!");
+      const existing = state.cart.find(i => i.productId === productId);
+      const currentQty = existing ? existing.qty : 0;
+      if (currentQty + 1 > prod.stock) return alert("Omborda yetarli miqdor yo‘q!");
+
+      if (existing) existing.qty += 1;
+      else state.cart.push({ productId: prod.id, name: prod.name, price: prod.price, cost: prod.cost, qty: 1 });
+
+      saveState();
+      renderShop();
+    }
+
+    function changeCartQty(productId, delta) {
+      const idx = state.cart.findIndex(i => i.productId === productId);
+      if (idx === -1) return;
+      const prod = state.products.find(p => p.id === productId);
+      const nextQty = state.cart[idx].qty + delta;
+      if (nextQty <= 0) state.cart.splice(idx, 1);
+      else if (prod && nextQty <= prod.stock) state.cart[idx].qty = nextQty;
+      else return alert("Ombordagi qoldiqdan oshib ketdi!");
+      saveState();
+      renderShop();
+    }
+
+    function placeOrder() {
+      if (!state.cart.length) return alert("Savat bo‘sh!");
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const address = document.getElementById("custAddr").value.trim();
+      const payType = document.getElementById("payType").value;
+      if (!name || !phone || !address) return alert("Ism, telefon va manzilni kiriting!");
+
+      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const delivery = subtotal >= FREE_DELIVERY_MIN ? 0 : DELIVERY_FEE;
+
+      // Ombordan kamaytirish
+      state.cart.forEach(item => {
+        const prod = state.products.find(p => p.id === item.productId);
+        if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
+      });
+
+      const nextId = (state.orders.reduce((m, o) => Math.max(m, o.id), 1000)) + 1;
+      state.orders.unshift({
+        id: nextId,
+        customer: name,
+        phone,
+        address,
+        payType,
+        items: structuredClone(state.cart),
+        total: subtotal + delivery,
+        status: "Yangi",
+        assignedTo: SELLERS.includes(state.activeUser) ? state.activeUser : null,
+        paidDebt: 0,
+        createdAt: "Bugun"
+      });
+
+      state.cart = [];
+      document.getElementById("custName").value = "";
+      document.getElementById("custPhone").value = "";
+      document.getElementById("custAddr").value = "";
+      saveState();
+      alert(`Buyurtma #${nextId} qabul qilindi!`);
+      renderAll();
+    }
+
+    function claimOrder(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      const actor = SELLERS.includes(state.activeUser) ? state.activeUser : "Aziz";
+      order.assignedTo = actor;
+      if (order.status === "Yangi") order.status = "Yig‘ilmoqda";
+      saveState();
+      renderAdmin();
+    }
+
+    function updateOrderStatus(orderId, newStatus) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      const prevStatus = order.status;
+
+      // Bekor qilinsa yoki qaytarilsa, omborga qaytarish
+      if ((newStatus === "Bekor qilindi" || newStatus === "Qaytarildi") &&
+          prevStatus !== "Bekor qilindi" && prevStatus !== "Qaytarildi") {
+        order.items.forEach(item => {
+          const prod = state.products.find(p => p.id === item.productId);
+          if (prod) prod.stock += item.qty;
+        });
+      }
+
+      order.status = newStatus;
+      saveState();
+      renderAdmin();
+    }
+
+    function addProduct(e) {
+      e.preventDefault();
+      const name = document.getElementById("newProdName").value.trim();
+      const cat = document.getElementById("newProdCat").value;
+      const price = Number(document.getElementById("newProdPrice").value);
+      const cost = Number(document.getElementById("newProdCost").value);
+      const stock = Number(document.getElementById("newProdStock").value);
+      if (!name || price <= 0 || stock < 0) return alert("Ma’lumotlarni to‘g‘ri kiriting!");
+
+      const nextId = state.products.reduce((m, p) => Math.max(m, p.id), 0) + 1;
+      state.products.push({ id: nextId, name, cat, price, cost, stock });
+      e.target.reset();
+      saveState();
+      renderAdmin();
+    }
+
+    function adjustStock(productId, delta) {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod) return;
+      prod.stock = Math.max(0, prod.stock + delta);
+      saveState();
+      renderAdmin();
+    }
+
+    function payDebt(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      const remaining = Math.max(0, order.total - (order.paidDebt || 0));
+      const input = prompt(`Qolgan nasiya: ${fmt(remaining)}. Qancha to‘landi (so‘mda)?`, remaining);
+      if (input === null) return;
+      const amt = Number(input);
+      if (isNaN(amt) || amt <= 0) return alert("Noto‘g‘ri summa!");
+      order.paidDebt = Math.min(order.total, (order.paidDebt || 0) + amt);
+      saveState();
+      renderAdmin();
+    }
+
+    function switchAdminTab(tab) {
+      ["orders", "products", "team", "credit"].forEach(t => {
+        document.getElementById("admin" + t[0].toUpperCase() + t.slice(1) + "Tab").classList.toggle("hidden", t !== tab);
+        document.getElementById("sub" + t[0].toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+      });
+    }
+
+    function resetDemoData() {
+      if (!confirm("Barcha ma’lumotlar boshlang‘ich holatga qaytarilsinmi?")) return;
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      renderAll();
+    }
+
+    function renderShop() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+
+      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const count = state.cart.reduce((s, i) => s + i.qty, 0);
+      const delivery = subtotal === 0 ? 0 : (subtotal >= FREE_DELIVERY_MIN ? 0 : DELIVERY_FEE);
+
+      document.getElementById("cartCount").textContent = count;
+      document.getElementById("cartTotal").textContent = fmt(subtotal + delivery);
+      document.getElementById("checkoutForm").classList.toggle("hidden", count === 0);
+
+      const hintEl = document.getElementById("deliveryHint");
+      if (subtotal >= FREE_DELIVERY_MIN) {
+        hintEl.textContent = "✅ Yetkazib berish bepul!";
+        hintEl.className = "badge badge-ok";
+      } else {
+        const diff = FREE_DELIVERY_MIN - subtotal;
+        hintEl.textContent = `Bepul yetkazishgacha: ${fmt(diff)}`;
+        hintEl.className = "badge";
+      }
+
+      const cartItemsEl = document.getElementById("cartItems");
+      if (!count) {
+        cartItemsEl.textContent = "Savat bo‘sh. Mahsulot tanlang.";
+      } else {
+        cartItemsEl.innerHTML = state.cart.map(item => `
+          <div class="row mt-2">
+            <span>${item.name} — <strong>${fmt(item.price * item.qty)}</strong></span>
+            <div>
+              <button class="btn-sm" onclick="changeCartQty(${item.productId}, -1)">-</button>
+              <span style="margin: 0 6px; font-weight:700;">${item.qty}</span>
+              <button class="btn-sm" onclick="changeCartQty(${item.productId}, 1)">+</button>
+            </div>
+          </div>
+        `).join("") + `<div class="muted mt-2">Yetkazib berish: ${delivery === 0 ? "Bepul" : fmt(delivery)}</div>`;
+      }
+
+      const filtered = state.products.filter(p => {
+        const matchQ = p.name.toLowerCase().includes(q);
+        const matchC = cat === "all" || p.cat === cat;
+        return matchQ && matchC;
+      });
+
+      document.getElementById("productsGrid").innerHTML = filtered.map(p => `
+        <div class="card">
+          <div class="row">
+            <span class="badge">${p.cat}</span>
+            <span class="muted">Qoldiq: ${p.stock} ta</span>
+          </div>
+          <h3 class="mt-2">${p.name}</h3>
+          <div class="price">${fmt(p.price)}</div>
+          <button class="btn-primary mt-2" style="width:100%;" ${p.stock <= 0 ? "disabled" : ""} onclick="addToCart(${p.id})">
+            ${p.stock > 0 ? "Savatga qo‘shish" : "Tugagan"}
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function renderAdmin() {
+      document.getElementById("activeUserSelect").value = state.activeUser;
+      document.getElementById("currentRoleLabel").textContent = state.activeUser === "Admin" ? "Admin (Ega)" : `Sotuvchi (${state.activeUser})`;
+
+      const delivered = state.orders.filter(o => o.status === "Yetkazildi");
+      const revenue = delivered.reduce((s, o) => s + o.total, 0);
+      const netProfit = delivered.reduce((s, o) => {
+        const itemsCost = o.items.reduce((cs, it) => cs + (it.cost || 0) * it.qty, 0);
+        return s + (o.total - itemsCost);
+      }, 0);
+      const newOrdersCount = state.orders.filter(o => o.status === "Yangi").length;
+      const lowStockCount = state.products.filter(p => p.stock <= 3).length;
+
+      document.getElementById("statsCards").innerHTML = `
+        <div class="card"><div class="muted">Yangi buyurtmalar</div><div class="price">${newOrdersCount} ta</div></div>
+        <div class="card"><div class="muted">Yakunlangan tushum</div><div class="price">${fmt(revenue)}</div></div>
+        <div class="card">
+          <div class="muted">Sof foyda (taxminiy)</div>
+          <div class="price">${state.activeUser === "Admin" ? fmt(netProfit) : "Faqat Admin"}</div>
+        </div>
+        <div class="card"><div class="muted">Kam qolgan tovarlar</div><div class="price">${lowStockCount} ta</div></div>
+      `;
+
+      // 1. Buyurtmalar
+      document.getElementById("adminOrdersTab").innerHTML = `
+        <h3>Buyurtmalar ro‘yxati (${state.orders.length})</h3>
+        <div class="mt-3 grid">
+          ${state.orders.map(o => {
+            const badgeClass = o.status === "Yetkazildi" ? "badge-ok" : (o.status === "Bekor qilindi" || o.status === "Qaytarildi") ? "badge-bad" : "badge-warn";
+            return `
+              <div class="card">
+                <div class="row">
+                  <strong>#${o.id} • ${o.customer} (${o.phone})</strong>
+                  <span class="badge ${badgeClass}">${o.status}</span>
+                </div>
+                <div class="muted mt-2">${o.address} • To‘lov: <strong>${o.payType}</strong> • Jami: <strong>${fmt(o.total)}</strong></div>
+                <div class="muted mt-2">Tovarlar: ${o.items.map(i => `${i.name} x${i.qty}`).join(", ")}</div>
+                <div class="row mt-3">
+                  <span class="muted">Mas’ul sotuvchi: <strong>${o.assignedTo || "Biriktirilmagan"}</strong></span>
+                  <div class="row">
+                    <button class="btn-sm btn-primary" onclick="claimOrder(${o.id})">Menga biriktirish</button>
+                    <select onchange="updateOrderStatus(${o.id}, this.value)" style="width:auto;">
+                      ${["Yangi", "Yig‘ilmoqda", "Kuryerda", "Yetkazildi", "Bekor qilindi", "Qaytarildi"].map(st =>
+                        `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`
+                      ).join("")}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      // 2. Mahsulotlar
+      document.getElementById("adminProductsTab").innerHTML = `
+        <h3>Yangi mahsulot qo‘shish</h3>
+        <form class="form-grid mt-2" onsubmit="addProduct(event)">
+          <div><label>Nomi</label><input id="newProdName" required placeholder="Masalan: Powerbank 20000" /></div>
+          <div>
+            <label>Toifa</label>
+            <select id="newProdCat">
+              <option>Elektronika</option>
+              <option>Uy-ro‘zg‘or</option>
+              <option>Aksessuar</option>
+            </select>
+          </div>
+          <div><label>Sotuv narxi</label><input id="newProdPrice" type="number" required placeholder="180000" /></div>
+          <div><label>Tannarx</label><input id="newProdCost" type="number" required placeholder="120000" /></div>
+          <div><label>Ombordagi soni</label><input id="newProdStock" type="number" required placeholder="10" /></div>
+          <div style="display:flex; align-items:flex-end;">
+            <button type="submit" class="btn-success" style="width:100%;">+ Qo‘shish</button>
+          </div>
+        </form>
+        <table class="mt-4">
+          <thead><tr><th>Mahsulot</th><th>Narx</th><th>Qoldiq</th><th>Amal</th></tr></thead>
+          <tbody>
+            ${state.products.map(p => `
+              <tr>
+                <td><strong>${p.name}</strong><br><span class="muted">${p.cat}</span></td>
+                <td>${fmt(p.price)}</td>
+                <td><strong>${p.stock} ta</strong></td>
+                <td>
+                  <button class="btn-sm" onclick="adjustStock(${p.id}, -1)">-1</button>
+                  <button class="btn-sm" onclick="adjustStock(${p.id}, 1)">+1</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      // 3. 3-4 Sotuvchi natijasi
+      document.getElementById("adminTeamTab").innerHTML = `
+        <h3>Sotuvchilar natijasi (Yakunlangan buyurtmalar bo‘yicha, bonus ${BONUS_RATE * 100}%)</h3>
+        <table class="mt-3">
+          <thead><tr><th>Sotuvchi</th><th>Buyurtma</th><th>Savdo</th><th>Bonus</th></tr></thead>
+          <tbody>
+            ${SELLERS.map(seller => {
+              const sOrders = delivered.filter(o => o.assignedTo === seller);
+              const sSales = sOrders.reduce((sum, o) => sum + o.total, 0);
+              return `
+                <tr>
+                  <td><strong>${seller}</strong></td>
+                  <td>${sOrders.length} ta</td>
+                  <td>${fmt(sSales)}</td>
+                  <td><strong>${fmt(sSales * BONUS_RATE)}</strong></td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+
+      // 4. Nasiya daftari
+      const creditOrders = state.orders.filter(o => o.payType === "Nasiya" && o.status !== "Bekor qilindi");
+      document.getElementById("adminCreditTab").innerHTML = `
+        <h3>Nasiya daftari</h3>
+        ${!creditOrders.length ? `<p class="muted mt-2">Hozircha nasiya buyurtmalar yo‘q.</p>` : `
+          <div class="mt-3 grid">
+            ${creditOrders.map(o => {
+              const paid = o.paidDebt || 0;
+              const rem = Math.max(0, o.total - paid);
+              return `
+                <div class="card row">
+                  <div>
+                    <strong>#${o.id} • ${o.customer}</strong> (${o.phone})<br>
+                    <span class="muted">Jami: ${fmt(o.total)} | To‘langan: ${fmt(paid)} | <strong>Qoldiq: ${fmt(rem)}</strong></span>
+                  </div>
+                  ${rem > 0 ? `<button class="btn-sm btn-success" onclick="payDebt(${o.id})">To‘lov kiritish</button>` : `<span class="badge badge-ok">Yopilgan</span>`}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `}
+      `;
+    }
+
+    function renderAll() {
+      renderShop();
+      renderAdmin();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
